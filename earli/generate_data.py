@@ -23,6 +23,28 @@ class ProblemLoader(object):
         pass
 
     @staticmethod
+    def infer_radius(config, loaded_data_pkl):
+        """
+        Infers the normalization scale ("radius") of a data file that does not specify it.
+
+        The radius divides both the positions and the travel costs before they are fed to the model, so it
+        must follow the convention that the pretrained models were trained with:
+        * Euclidean data (travel costs = distances between the positions): the size of the coordinates box.
+        * Other data (e.g., road-based travel costs): the largest travel cost in the file.
+        The whole file is used, so that the result does not depend on `problem_range`.
+        """
+        positions = torch.as_tensor(loaded_data_pkl['positions']).double()
+        distances = torch.as_tensor(loaded_data_pkl['distance_matrix']).double()
+        coordinates_radius = positions.abs().max().item()
+        lp_norm = config['problem_setup']['distance_Lp_norm']
+        geometric_distances = torch.cdist(positions[:1], positions[:1], p=lp_norm)
+        is_euclidean = torch.allclose(geometric_distances, distances[:1], rtol=1e-3, atol=1e-3 * coordinates_radius)
+        radius_val = coordinates_radius if is_euclidean else distances.max().item()
+        logging.info(f"Field 'radius' missing. Inferred radius={radius_val} "
+                     f"({'coordinates box' if is_euclidean else 'largest travel cost'}).")
+        return radius_val
+
+    @staticmethod
     def load_problem_data(config, fname: str, problem_range: list = None):
         """
         Loads problem data from a .pkl file.
@@ -127,7 +149,7 @@ class ProblemLoader(object):
         if 'radius' in loaded_data_pkl:
             radius_val = loaded_data_pkl['radius']
         else:
-            radius_val = data['positions'].abs().max().item()
+            radius_val = ProblemLoader.infer_radius(config, loaded_data_pkl)
         data['radius'] = radius_val # Keep as float/int as per original direct usage
 
         if 'id' in loaded_data_pkl:

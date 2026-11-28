@@ -129,6 +129,7 @@ The data of problem instances - for either training or inference - should be sto
 * `'distance_matrix'`: `numpy.ndarray, (n_problems, problem_size, problem_size)`
 * `'demands'`: `numpy.ndarray, (n_problems, problem_size)`
 * `'capacities'`: `numpy.ndarray, (n_problems,)`
+* `'radius'` (optional): `float`. The scale by which positions and travel costs are divided before they are fed to the RL agent. If missing, it is inferred from the data: the coordinates range if the travel costs are the distances between the positions (as in our synthetic data), and the largest travel cost in the file otherwise (as in the road-based Olist data).
 
 Sample problems can be downloaded from the [NVIDIA Labs olist-vrp-benchmark repository](https://github.com/NVlabs/olist-vrp-benchmark):
 
