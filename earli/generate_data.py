@@ -33,12 +33,15 @@ class ProblemLoader(object):
         * Other data (e.g., road-based travel costs): the largest travel cost in the file.
         The whole file is used, so that the result does not depend on `problem_range`.
         """
-        positions = torch.as_tensor(loaded_data_pkl['positions']).double()
-        distances = torch.as_tensor(loaded_data_pkl['distance_matrix']).double()
+        positions = torch.as_tensor(loaded_data_pkl['positions'])
+        distances = torch.as_tensor(loaded_data_pkl['distance_matrix'])
         coordinates_radius = positions.abs().max().item()
+        # compare the travel costs with the geometric distances on the first instance only (no copy of the whole file)
         lp_norm = config['problem_setup']['distance_Lp_norm']
-        geometric_distances = torch.cdist(positions[:1], positions[:1], p=lp_norm)
-        is_euclidean = torch.allclose(geometric_distances, distances[:1], rtol=1e-3, atol=1e-3 * coordinates_radius)
+        first_positions = positions[:1].double()
+        geometric_distances = torch.cdist(first_positions, first_positions, p=lp_norm)
+        is_euclidean = torch.allclose(geometric_distances, distances[:1].double(),
+                                      rtol=1e-3, atol=1e-3 * coordinates_radius)
         radius_val = coordinates_radius if is_euclidean else distances.max().item()
         logging.info(f"Field 'radius' missing. Inferred radius={radius_val} "
                      f"({'coordinates box' if is_euclidean else 'largest travel cost'}).")
